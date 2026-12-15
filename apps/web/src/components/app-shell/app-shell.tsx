@@ -8,6 +8,7 @@ import {
   SignOutIcon, TodayIcon,
 } from "@/components/icons";
 import { NotificationBell } from "@/components/notification-bell";
+import { OmniAssistMark } from "@/components/brand/omniassist-mark";
 
 type NavItem = { href: string; label: string; Icon: (props: { className?: string }) => React.ReactNode };
 
@@ -30,11 +31,16 @@ const nav = [...primary, ...secondary];
 const noSubscribe = () => () => {};
 const storedName = () => readSession()?.display_name || "You";
 const serverName = () => "You";
+// The date also comes from the browser clock, for the same reason.
+const dateLabel = () => new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+const serverDate = () => "";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const name = useSyncExternalStore(noSubscribe, storedName, serverName);
+  const today = useSyncExternalStore(noSubscribe, dateLabel, serverDate);
+  const current = nav.find((item) => item.href === pathname);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -80,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="product-shell">
       <a className="skip-link" href="#app-main">Skip to main content</a>
       <aside className="product-sidebar">
-        <Link className="product-brand" href="/app/today"><span className="brand-symbol" aria-hidden="true">∞</span><span>OmniAssist</span></Link>
+        <Link className="product-brand" href="/app/today"><span className="brand-symbol" aria-hidden="true"><OmniAssistMark /></span><span>OmniAssist</span></Link>
         <p className="workspace-caption">My workspace</p>
         <nav className="product-nav" aria-label="Workspace navigation">{nav.map((item) => link(item, "product-nav-link"))}</nav>
         <div className="sidebar-bottom">
@@ -90,7 +96,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <main className="product-main" id="app-main" tabIndex={-1}>
         <header className="product-topbar">
-          <p className="topbar-label">OmniAssist workspace</p>
+          <p className="topbar-date"><small>{current?.label ?? "Workspace"}</small>{today || "\u00a0"}</p>
           <div className="topbar-actions">
             <NotificationBell />
             <div className="user-pill"><span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span><b><span className="sr-only">Signed in as </span>{name}</b></div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRightIcon } from "@/components/icons";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api/client";
@@ -429,7 +430,7 @@ export default function GrantsPage() {
                 <div className="grant-card-actions">
                   {item.official_link && (
                     <a className="button button-primary button-link" href={item.official_link} target="_blank" rel="noopener noreferrer">
-                      Visit site<span aria-hidden="true">↗</span><span className="sr-only"> for {item.title} (opens in a new tab)</span>
+                      Visit site<ArrowUpRightIcon /><span className="sr-only"> for {item.title} (opens in a new tab)</span>
                     </a>
                   )}
                   <button className="button button-secondary" type="button" onClick={() => startEdit(item)}>Edit</button>

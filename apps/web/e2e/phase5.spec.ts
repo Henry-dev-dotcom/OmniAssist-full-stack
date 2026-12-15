@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 test("landing page has no serious axe violations and works at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: /Plan today/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Enter the workspace/i })).toHaveAttribute("href", "/signin");
+  await expect(page.getByRole("heading", { level: 1, name: /planner for postgraduate researchers/i })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/signin");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
   const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

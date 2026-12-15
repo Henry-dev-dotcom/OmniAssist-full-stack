@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRightIcon } from "@/components/icons";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api/client";
@@ -457,7 +458,7 @@ export default function ScholarshipsPage() {
                         </label>
                         {item.portal_link && (
                           <a className="button button-primary button-link" href={item.portal_link} target="_blank" rel="noopener noreferrer">
-                            Visit site<span aria-hidden="true">↗</span><span className="sr-only"> for {item.university} (opens in a new tab)</span>
+                            Visit site<ArrowUpRightIcon /><span className="sr-only"> for {item.university} (opens in a new tab)</span>
                           </a>
                         )}
                         <button className="button button-secondary" type="button" onClick={() => show({ kind: "application", editing: item })}>Edit</button>

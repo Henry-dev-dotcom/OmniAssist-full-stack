@@ -7,6 +7,7 @@ import type { Milestone, Project, Workspace } from "@/lib/types/domain";
 import { useFormFocus } from "@/lib/use-form-focus";
 import { ReminderPicker } from "@/components/reminder-picker";
 import { DEADLINE_CHOICES, useReminders } from "@/lib/reminders";
+import { MilestonesIcon, PlusIcon } from "@/components/icons";
 
 const STATUSES = ["not_started", "in_progress", "at_risk", "blocked", "complete"] as const;
 type Status = (typeof STATUSES)[number];
@@ -104,11 +105,11 @@ export default function MilestonesPage() {
     <div className="page-content">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">The long arc</p>
-          <h1>Milestones make progress visible.</h1>
-          <p className="page-lede">Turn a large goal into a sequence you can return to.</p>
+          <p className="eyebrow">Milestones</p>
+          <h1>Milestones by project</h1>
+          <p className="page-lede">Break a thesis, paper or application into checkpoints with a due date, a status and a progress bar.</p>
         </div>
-        <button className="button button-primary" type="button" onClick={openForm} disabled={!workspace}>＋ Add milestone</button>
+        <button className="button button-primary" type="button" onClick={openForm} disabled={!workspace}><PlusIcon />Add milestone</button>
       </div>
       {error && <div className="notice notice-error" role="alert">{error}</div>}
       {notice && <div className="notice" role="status">{notice}</div>}
@@ -184,7 +185,7 @@ export default function MilestonesPage() {
           </div>
         ) : (
           <div className="empty-state wide">
-            <span className="empty-icon" aria-hidden="true">◇</span>
+            <span className="empty-icon" aria-hidden="true"><MilestonesIcon /></span>
             <h3>No milestones yet.</h3>
             <p>Milestones are not deadlines in disguise. They are visible places to pause, notice what changed, and choose what comes next.</p>
           </div>

@@ -7,6 +7,7 @@ import { UndoBar } from "@/components/undo-bar";
 import { useFormFocus } from "@/lib/use-form-focus";
 import { ReminderPicker } from "@/components/reminder-picker";
 import { START_CHOICES, useReminders } from "@/lib/reminders";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from "@/components/icons";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CATEGORIES = ["Focus", "Meeting", "Study", "Admin", "Break"];
@@ -179,11 +180,11 @@ export default function CalendarPage() {
     <div className="page-content">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Protected time</p>
-          <h1>Make space for the work.</h1>
-          <p className="page-lede">See the commitments that give your week a little more shape.</p>
+          <p className="eyebrow">Calendar</p>
+          <h1>Weekly calendar</h1>
+          <p className="page-lede">Block time for focus, study and meetings. Overlaps are flagged, never refused.</p>
         </div>
-        <button className="button button-primary" type="button" onClick={openForm} disabled={!workspace}>＋ Add time block</button>
+        <button className="button button-primary" type="button" onClick={openForm} disabled={!workspace}><PlusIcon />Add time block</button>
       </div>
       {error && <div className="notice notice-error" role="alert">{error}</div>}
       {notice && <div className="notice" role="status">{notice}</div>}
@@ -217,9 +218,9 @@ export default function CalendarPage() {
       <section className="calendar-layout">
         <div className="panel calendar-card">
           <div className="calendar-toolbar">
-            <button className="icon-button" type="button" aria-label="Previous week" onClick={() => setOffset((value) => value - 1)}>←</button>
+            <button className="icon-button" type="button" aria-label="Previous week" onClick={() => setOffset((value) => value - 1)}><ChevronLeftIcon /></button>
             <h2 aria-live="polite">{title}</h2>
-            <button className="icon-button" type="button" aria-label="Next week" onClick={() => setOffset((value) => value + 1)}>→</button>
+            <button className="icon-button" type="button" aria-label="Next week" onClick={() => setOffset((value) => value + 1)}><ChevronRightIcon /></button>
           </div>
           <div className="week-grid">
             {days.map(({ label, date }) => {
@@ -244,7 +245,7 @@ export default function CalendarPage() {
                             onChange={async (offsets) => (await reminders.setReminders("time_block", block.id, offsets))
                               ? "That time has already passed." : ""}
                           />
-                          <button type="button" className="time-block-delete" onClick={() => void remove(block)} disabled={saving} aria-label={`Delete ${block.title}`}>×</button>
+                          <button type="button" className="time-block-delete" onClick={() => void remove(block)} disabled={saving} aria-label={`Delete ${block.title}`}><CloseIcon /></button>
                         </div>
                       </li>
                     ))}
@@ -255,7 +256,7 @@ export default function CalendarPage() {
           </div>
           {weekCount === 0 && (
             <div className="calendar-empty">
-              <span className="empty-icon" aria-hidden="true">□</span>
+              <span className="empty-icon" aria-hidden="true"><CalendarIcon /></span>
               <h3>Your week is open.</h3>
               <p>Add a block when you know what deserves uninterrupted attention.</p>
             </div>

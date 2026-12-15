@@ -1,7 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Instrument_Sans, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 import ServiceWorkerRegistration from "./service-worker-registration";
 import "./globals.css";
+
+// Self-hosted at build time by next/font, so the PWA keeps its type offline.
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
+const serif = Newsreader({ subsets: ["latin"], variable: "--font-serif", display: "swap", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   applicationName: "OmniAssist",
@@ -10,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s — OmniAssist",
   },
   description:
-    "A calm, considered workspace for planning projects, deadlines, applications and the goals behind them.",
+    "A planner for postgraduate researchers: tasks, calendar, milestones, grants, scholarship applications and literature reviews in one installable workspace.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -48,7 +53,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
       <body>
         <ServiceWorkerRegistration />
         {children}
