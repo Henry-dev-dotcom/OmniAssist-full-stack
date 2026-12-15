@@ -10,6 +10,8 @@ test("landing page has no serious axe violations and works at 320px", async ({ p
   await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
   const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(horizontalOverflow).toBe(false);
+  // The hero fades in once on load; audit contrast on the settled page, not mid-fade.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === "finished"));
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations.map(({ id, impact, description }) => ({ id, impact, description }))).toEqual([]);
 });
