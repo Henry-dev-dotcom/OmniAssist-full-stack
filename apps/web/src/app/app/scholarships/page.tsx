@@ -385,7 +385,7 @@ export default function ScholarshipsPage() {
                 </div>
                 <div className="grant-card-actions">
                   <button className="button button-secondary" type="button" onClick={() => show({ kind: "section", editing: current })}>Edit section</button>
-                  <button className="button button-danger" type="button" disabled={busy} onClick={() => removeSection(current)}>Remove section</button>
+                  <button className="button button-quiet-danger" type="button" disabled={busy} onClick={() => removeSection(current)}>Remove section</button>
                 </div>
               </div>
               <div className="scholarship-schemes-heading">
@@ -402,7 +402,7 @@ export default function ScholarshipsPage() {
                       {scheme.strategy && <p><b>Strategy and next steps</b>{scheme.strategy}</p>}
                       <div className="grant-card-actions">
                         <button className="button button-secondary" type="button" onClick={() => show({ kind: "scheme", editing: scheme })}>Edit</button>
-                        <button className="button button-danger" type="button" disabled={busy} onClick={() => removeScheme(scheme)}>Delete</button>
+                        <button className="button button-quiet-danger" type="button" disabled={busy} onClick={() => removeScheme(scheme)}>Delete<span className="sr-only"> {scheme.name}</span></button>
                       </div>
                     </article>
                   ))}
@@ -464,19 +464,21 @@ export default function ScholarshipsPage() {
                             ? "That time has already passed, so no reminder was set." : ""}
                         />
                       )}
-                      <div className="grant-card-actions">
-                        <label className="scholarship-status-select">Status
-                          <select value={item.status} disabled={busy} onChange={(e) => changeStatus(item, e.target.value as ScholarshipStatus)}>
-                            {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-                          </select>
-                        </label>
+                      <label className="card-field">Application status
+                        <select value={item.status} disabled={busy} onChange={(e) => changeStatus(item, e.target.value as ScholarshipStatus)}>
+                          {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
+                        </select>
+                      </label>
+                      <div className="card-footer">
                         {item.portal_link && (
                           <a className="button button-primary button-link" href={item.portal_link} target="_blank" rel="noopener noreferrer">
                             Visit site<ArrowUpRightIcon /><span className="sr-only"> for {item.university} (opens in a new tab)</span>
                           </a>
                         )}
-                        <button className="button button-secondary" type="button" onClick={() => show({ kind: "application", editing: item })}>Edit</button>
-                        <button className="button button-danger" type="button" onClick={() => removeApplication(item)} disabled={busy}>Delete</button>
+                        <div className="card-footer-end">
+                          <button className="button button-secondary" type="button" onClick={() => show({ kind: "application", editing: item })}>Edit<span className="sr-only"> {item.university}</span></button>
+                          <button className="button button-quiet-danger" type="button" onClick={() => removeApplication(item)} disabled={busy}>Delete<span className="sr-only"> {item.university}</span></button>
+                        </div>
                       </div>
                     </article>
                   );

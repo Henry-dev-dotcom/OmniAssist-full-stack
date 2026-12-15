@@ -443,14 +443,16 @@ export default function GrantsPage() {
                     onChange={async (offsets) => pastNote(await reminders.setReminders("funding_opportunity", item.id, offsets))}
                   />
                 )}
-                <div className="grant-card-actions">
+                <div className="card-footer">
                   {item.official_link && (
                     <a className="button button-primary button-link" href={item.official_link} target="_blank" rel="noopener noreferrer">
                       Visit site<ArrowUpRightIcon /><span className="sr-only"> for {item.title} (opens in a new tab)</span>
                     </a>
                   )}
-                  <button className="button button-secondary" type="button" onClick={() => startEdit(item)}>Edit</button>
-                  <button className="button button-danger" type="button" onClick={() => void remove(item)} disabled={saving}>Delete</button>
+                  <div className="card-footer-end">
+                    <button className="button button-secondary" type="button" onClick={() => startEdit(item)}>Edit<span className="sr-only"> {item.title}</span></button>
+                    <button className="button button-quiet-danger" type="button" onClick={() => void remove(item)} disabled={saving}>Delete<span className="sr-only"> {item.title}</span></button>
+                  </div>
                 </div>
               </article>
             ))}
