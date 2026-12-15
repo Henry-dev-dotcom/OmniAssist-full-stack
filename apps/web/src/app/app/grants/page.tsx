@@ -8,6 +8,9 @@ import { UndoBar } from "@/components/undo-bar";
 import { useFormFocus } from "@/lib/use-form-focus";
 import { ReminderPicker } from "@/components/reminder-picker";
 import { DEADLINE_CHOICES, useReminders } from "@/lib/reminders";
+import { useNow } from "@/lib/use-now";
+import { AVAILABILITY_OPTIONS, matchesAvailability, opportunityWindow, type AvailabilityFilter } from "@/lib/opportunity-window";
+import { WindowBadge } from "@/components/window-badge";
 
 const CLOSED_GRANT = ["submitted", "awarded", "rejected", "not_eligible"];
 const pastNote = (n: number) => (n ? "That time has already passed, so no reminder was set." : "");
@@ -124,6 +127,13 @@ export default function GrantsPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
+  const [availability, setAvailability] = useState<AvailabilityFilter>("");
+  const now = useNow();
+  // Open or closed for every opportunity, from its deadline and the browser clock.
+  const windows = useMemo(() => new Map(opportunities.map((item) => [item.id, now
+    ? opportunityWindow(item.deadline_at, now, item.deadline_type)
+    : { state: "unknown" as const, label: "", detail: "" }])), [opportunities, now]);
+  const openCount = [...windows.values()].filter((w) => matchesAvailability(w.state, "open")).length;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -173,9 +183,10 @@ export default function GrantsPage() {
       const matchesQuery = !q || [item.title, item.organisation, item.category]
         .some((value) => value.toLowerCase().includes(q));
       return matchesQuery && (!statusFilter || item.status === statusFilter)
-        && (!priorityFilter || item.priority === priorityFilter);
+        && (!priorityFilter || item.priority === priorityFilter)
+        && matchesAvailability(windows.get(item.id)?.state ?? "unknown", availability);
     });
-  }, [opportunities, query, statusFilter, priorityFilter]);
+  }, [opportunities, query, statusFilter, priorityFilter, availability, windows]);
 
   // Starter opportunities not yet in the workspace, matched by title.
   const missingStarters = useMemo(
@@ -394,10 +405,12 @@ export default function GrantsPage() {
           <div>
             <p className="eyebrow">Your workspace</p>
             <h2 id="grants-list-title">{opportunities.length} tracked {opportunities.length === 1 ? "opportunity" : "opportunities"}</h2>
+            {opportunities.length > 0 && now && <p className="window-summary">{openCount} open now · {opportunities.length - openCount} closed or without a date</p>}
           </div>
           <div className="grant-filters">
             <label>Search<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Title, organisation, category" /></label>
             <label>Status<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">All statuses</option>{statuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select></label>
+            <label>Availability<select value={availability} onChange={(e) => setAvailability(e.target.value as AvailabilityFilter)}>{AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
             <label>Priority<select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}><option value="">Any priority</option>{priorities.map((priority) => <option key={priority} value={priority}>{label(priority)}</option>)}</select></label>
           </div>
         </div>
@@ -408,7 +421,10 @@ export default function GrantsPage() {
               <article className="grant-card" key={item.id}>
                 <div className="grant-card-heading">
                   <div><p className="eyebrow">{item.category}</p><h3>{item.title}</h3><p className="grant-organisation">{item.organisation}</p></div>
-                  <span className="status-badge">{label(item.status)}</span>
+                  <div className="card-badges">
+                    {now && <WindowBadge window={windows.get(item.id)!} />}
+                    <span className="status-badge">{label(item.status)}</span>
+                  </div>
                 </div>
                 <div className="grant-facts">
                   <span><b>Deadline</b>{item.deadline_at ? `${dateLabel(item.deadline_at)}${item.deadline_type !== "Confirmed" ? ` · ${item.deadline_type.toLowerCase()}` : ""}` : item.deadline_type}</span>
@@ -419,7 +435,7 @@ export default function GrantsPage() {
                   {item.other_source && <span><b>Found via</b>{item.other_source}</span>}
                 </div>
                 {item.eligibility_notes && <p className="grant-notes">{item.eligibility_notes}</p>}
-                {item.deadline_at && !CLOSED_GRANT.includes(item.status) && (
+                {item.deadline_at && !CLOSED_GRANT.includes(item.status) && windows.get(item.id)?.state !== "closed" && (
                   <ReminderPicker
                     label={`Reminder for ${item.title}`}
                     choices={DEADLINE_CHOICES}
@@ -442,7 +458,7 @@ export default function GrantsPage() {
         ) : (
           <div className="grant-empty">
             <h3>{opportunities.length ? "No matching opportunities." : "No grants tracked yet."}</h3>
-            <p>{opportunities.length ? "Change the search, status or priority filter." : `Add a funding opportunity, or add your MPhil tracker of ${STARTER_GRANTS.length} opportunities (ESHG, KNUST GReF, AfSHG and more).`}</p>
+            <p>{opportunities.length ? "Change the search, status, availability or priority filter." : `Add a funding opportunity, or add your MPhil tracker of ${STARTER_GRANTS.length} opportunities (ESHG, KNUST GReF, AfSHG and more).`}</p>
             {!opportunities.length && (
               <button className="button button-primary" type="button" onClick={() => void addStarters()} disabled={!workspace || saving}>
                 {saving ? "Adding…" : `Add MPhil tracker (${STARTER_GRANTS.length})`}

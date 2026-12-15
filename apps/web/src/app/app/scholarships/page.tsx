@@ -15,6 +15,9 @@ import { UndoBar } from "@/components/undo-bar";
 import { ReminderPicker } from "@/components/reminder-picker";
 import { DEADLINE_CHOICES, useReminders } from "@/lib/reminders";
 import { scholarshipsFromCsv, scholarshipsToCsv } from "@/lib/scholarships/csv";
+import { useNow } from "@/lib/use-now";
+import { AVAILABILITY_OPTIONS, matchesAvailability, opportunityWindow, type AvailabilityFilter } from "@/lib/opportunity-window";
+import { WindowBadge } from "@/components/window-badge";
 import {
   CHECKLIST, CLOSED, STATUSES, blankDraft, checklistProgress, daysUntil, draftFromScholarship, label,
   sameName, schemeChanges, sectionChanges, toChanges,
@@ -53,6 +56,12 @@ export default function ScholarshipsPage() {
   const [sectionId, setSectionId] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [availability, setAvailability] = useState<AvailabilityFilter>("");
+  const now = useNow();
+  // Open or closed for every application, from its deadline and the browser clock.
+  const windows = useMemo(() => new Map(items.map((item) => [item.id, now
+    ? opportunityWindow(item.deadline_at, now)
+    : { state: "unknown" as const, label: "", detail: "" }])), [items, now]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -104,8 +113,9 @@ export default function ScholarshipsPage() {
     const q = query.trim().toLowerCase();
     return items.filter((item) => (!current || item.section_id === current.id)
       && (!statusFilter || item.status === statusFilter)
+      && matchesAvailability(windows.get(item.id)?.state ?? "unknown", availability)
       && (!q || [item.university, item.program, item.scheme].some((v) => (v ?? "").toLowerCase().includes(q))));
-  }, [items, current, statusFilter, query]);
+  }, [items, current, statusFilter, query, availability, windows]);
   const currentSchemes = current ? schemes.filter((s) => s.section_id === current.id) : [];
 
   function show(next: Open) {
@@ -410,6 +420,7 @@ export default function ScholarshipsPage() {
               <div className="grant-filters">
                 <label>Search<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="University, program, scheme" /></label>
                 <label>Status<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></label>
+                <label>Availability<select value={availability} onChange={(e) => setAvailability(e.target.value as AvailabilityFilter)}>{AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
               </div>
             </div>
 
@@ -425,7 +436,10 @@ export default function ScholarshipsPage() {
                           <h3>{item.portal_link ? <a href={item.portal_link} target="_blank" rel="noreferrer">{item.university}</a> : item.university}</h3>
                           {item.program && <p className="grant-organisation">{item.program}</p>}
                         </div>
-                        <span className="status-badge">{label(item.status)}</span>
+                        <div className="card-badges">
+                          {now && <WindowBadge window={windows.get(item.id)!} />}
+                          <span className="status-badge">{label(item.status)}</span>
+                        </div>
                       </div>
                       <div className="grant-facts">
                         <span><b>Deadline</b>{dateLabel(item.deadline_at)}{countdown(item.deadline_at)}</span>
@@ -441,7 +455,7 @@ export default function ScholarshipsPage() {
                         {CHECKLIST.map(({ key, label: stepLabel }) => <li key={key} data-step={item[key]}>{stepLabel}: {label(item[key])}</li>)}
                       </ul>
                       {item.notes && <p className="grant-notes">{item.notes}</p>}
-                      {item.deadline_at && !CLOSED.includes(item.status) && (
+                      {item.deadline_at && !CLOSED.includes(item.status) && windows.get(item.id)?.state !== "closed" && (
                         <ReminderPicker
                           label={`Reminder for ${item.university}`}
                           choices={DEADLINE_CHOICES}
@@ -470,8 +484,8 @@ export default function ScholarshipsPage() {
               </div>
             ) : (
               <div className="grant-empty">
-                <h3>{items.length && (query || statusFilter) ? "No matching applications." : "No applications here yet."}</h3>
-                <p>{items.length && (query || statusFilter) ? "Change the search or status filter." : "Use Add application to start tracking a university in this section."}</p>
+                <h3>{items.length && (query || statusFilter || availability) ? "No matching applications." : "No applications here yet."}</h3>
+                <p>{items.length && (query || statusFilter || availability) ? "Change the search, status or availability filter." : "Use Add application to start tracking a university in this section."}</p>
               </div>
             )}
           </section>
