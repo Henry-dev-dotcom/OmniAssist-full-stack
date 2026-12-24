@@ -46,8 +46,38 @@ export const MoreIcon = (p: IconProps) => (
   <Svg {...p}><circle cx="5.5" cy="12" r="1.25" /><circle cx="12" cy="12" r="1.25" /><circle cx="18.5" cy="12" r="1.25" /></Svg>
 );
 export const SetupIcon = (p: IconProps) => (
-  <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+  <Svg {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></Svg>
 );
 export const SignOutIcon = (p: IconProps) => (
   <Svg {...p}><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l-4-4 4-4M6 12h9.5" /></Svg>
+);
+export const PlusIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+);
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Svg {...p}><path d="m14.5 6-6 6 6 6" /></Svg>
+);
+export const ChevronRightIcon = (p: IconProps) => (
+  <Svg {...p}><path d="m9.5 6 6 6-6 6" /></Svg>
+);
+export const CloseIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></Svg>
+);
+export const ArrowRightIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></Svg>
+);
+export const ArrowUpRightIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M7 17 17 7M8.5 7H17v8.5" /></Svg>
+);
+export const CheckIcon = (p: IconProps) => (
+  <Svg {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
+);
+export const ClockIcon = (p: IconProps) => (
+  <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>
+);
+export const EyeIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.75" /></Svg>
+);
+export const EyeOffIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M4 4l16 16M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6A17 17 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 4.4-1.1M9.9 9.9a2.75 2.75 0 0 0 4 4" /></Svg>
 );

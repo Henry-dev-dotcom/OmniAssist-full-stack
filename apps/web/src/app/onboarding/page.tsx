@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api/client";
+import { OmniAssistMark } from "@/components/brand/omniassist-mark";
 import type { Workspace } from "@/lib/types/domain";
 
 /**
@@ -46,14 +47,14 @@ export default function OnboardingPage() {
   return (
     <main className="auth-page">
       <div className="auth-card onboarding-card">
-        <span className="brand-symbol" aria-hidden="true">∞</span>
+        <span className="brand-symbol auth-brand-solo" aria-hidden="true"><OmniAssistMark /></span>
         <p className="eyebrow">{existing ? "Workspace settings" : "First, make it yours"}</p>
-        <h1>{existing ? "Rename your workspace." : "Give your workspace a name."}</h1>
+        <h1>{existing ? "Rename your workspace" : "Name your workspace"}</h1>
         <p className="auth-intro">This is where your projects, tasks, applications and notes will live.</p>
         <form onSubmit={(e) => void submit(e)}>
           <label>Workspace name<input autoFocus required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="button button-primary button-wide" disabled={busy || !checked}>
+          <button className="button button-primary button-wide" disabled={busy || !checked} aria-busy={busy}>
             {busy ? "Saving…" : existing ? "Save name" : "Continue to workspace"}
           </button>
           {existing && <button className="button button-secondary button-wide" type="button" onClick={() => router.push("/app/today")}>Back to workspace</button>}

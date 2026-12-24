@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api/client";
 import type { Workspace } from "@/lib/types/domain";
 import { isSubscribed, pushSupported, turnOffPush, turnOnPush } from "@/lib/push";
+import { CloseIcon } from "@/components/icons";
 
 type Notice = {
   id: string;
@@ -147,7 +148,7 @@ export function NotificationBell() {
                     <strong>{n.title}</strong>
                     <span>{when(n.sent_at ?? n.remind_at)}{n.delivery_status === "snoozed" ? " · snoozed" : ""}</span>
                   </button>
-                  <button type="button" className="bell-dismiss" onClick={() => void act(n, "dismiss")} aria-label={`Dismiss ${n.title}`}>×</button>
+                  <button type="button" className="bell-dismiss" onClick={() => void act(n, "dismiss")} aria-label={`Dismiss ${n.title}`}><CloseIcon /></button>
                 </li>
               ))}
             </ul>

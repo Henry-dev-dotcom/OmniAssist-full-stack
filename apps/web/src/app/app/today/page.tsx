@@ -1,53 +1,58 @@
 "use client";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiClientError, apiRequest } from "@/lib/api/client";
-import type { Project, Task, TimeBlock, Workspace } from "@/lib/types/domain";
-import { UndoBar } from "@/components/undo-bar";
-import { OPEN_STATUSES, byNextUp, taskMeta } from "@/lib/tasks";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { apiRequest, ApiClientError } from "@/lib/api/client";
+import type { Task, TimeBlock, Workspace } from "@/lib/types/domain";
+import { ArrowRightIcon, CheckIcon, PlusIcon } from "@/components/icons";
+import { TaskRow } from "@/components/task-row";
+import { dueTone, isOpen, sortForFocus } from "@/lib/tasks";
+import { useTaskToggle } from "@/lib/use-task-toggle";
+import { useNow } from "@/lib/use-now";
 
 const noSubscribe = () => () => {};
-const greeting = () => {
+function greeting() {
   const hour = new Date().getHours();
-  return hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
-};
-const serverGreeting = () => "Today.";
+  return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+const serverGreeting = () => "Hello";
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+function todayRange() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 1);
+  return { start, end };
+}
 
 export default function TodayPage() {
   const hello = useSyncExternalStore(noSubscribe, greeting, serverGreeting);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
   const [blocks, setBlocks] = useState<TimeBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<Task | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const [adding, setAdding] = useState(false);
+  const { toggle, busyId } = useTaskToggle(setTasks, setError);
 
   const load = useCallback(async () => {
     try {
       const current = (await apiRequest<Workspace[]>("/workspaces")).data[0] ?? null;
       setWorkspace(current);
       if (!current) return;
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(start);
-      end.setDate(start.getDate() + 1);
+      const { start, end } = todayRange();
       const range = `start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
-      const [taskResult, projectResult, blockResult] = await Promise.all([
+      const [taskResult, blockResult] = await Promise.all([
         apiRequest<Task[]>(`/tasks?workspace_id=${current.id}&limit=100`),
-        apiRequest<Project[]>(`/projects?workspace_id=${current.id}`),
         apiRequest<TimeBlock[]>(`/time-blocks?workspace_id=${current.id}&${range}`),
       ]);
-      setTasks(taskResult.data);
-      setProjects(projectResult.data);
-      setBlocks(blockResult.data.sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
+      setTasks(taskResult.data.filter(isOpen));
+      setBlocks([...blockResult.data].sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
       setError("");
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : "Your workspace could not be loaded. Check your connection and try again.");
+      setError(caught instanceof ApiClientError ? caught.message : "Connect the API to load your workspace.");
     } finally {
       setLoading(false);
     }
@@ -56,109 +61,106 @@ export default function TodayPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
-  const open = tasks.filter((t) => OPEN_STATUSES.has(t.status)).sort(byNextUp);
-
-  async function addTask(event: FormEvent) {
+  async function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!workspace || !title.trim()) return;
-    setBusy(true);
+    setAdding(true);
     setError("");
     try {
-      await apiRequest("/tasks", { method: "POST", body: { workspace_id: workspace.id, title: title.trim(), status: "inbox", priority: "normal" } });
+      const { end } = todayRange();
+      end.setMinutes(-1); // 23:59 today, local time
+      const created = await apiRequest<Task>("/tasks", {
+        method: "POST",
+        body: { workspace_id: workspace.id, title: title.trim(), status: "planned", priority: "normal", due_at: end.toISOString() },
+      });
+      setTasks((all) => [...all, created.data]);
       setTitle("");
-      await load();
-      input.current?.focus();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The task could not be added.");
     } finally {
-      setBusy(false);
+      setAdding(false);
     }
   }
 
-  async function setStatus(task: Task, status: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await apiRequest(`/tasks/${task.id}`, {
-        method: "PATCH",
-        body: { status, completed_at: status === "complete" ? new Date().toISOString() : null },
-      });
-      await load();
-      return true;
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The task could not be updated.");
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function complete(task: Task) {
-    if (await setStatus(task, "complete")) setDone(task);
-  }
-
-  async function undoComplete() {
-    if (!done) return;
-    if (await setStatus(done, done.status)) setDone(null);
-  }
+  const now = useNow();
+  const ordered = useMemo(() => (now ? sortForFocus(tasks, now) : tasks), [tasks, now]);
+  const open = tasks.filter((t) => t.status !== "complete");
+  const dueToday = now ? open.filter((t) => dueTone(t, now) === "today").length : 0;
+  const overdue = now ? open.filter((t) => dueTone(t, now) === "overdue").length : 0;
+  const doneToday = tasks.length - open.length;
+  const nowIso = now?.toISOString() ?? "";
+  const nextBlock = blocks.find((b) => b.ends_at > nowIso);
 
   return (
     <div className="page-content">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Today · Focused work</p>
-          <h1>{hello}</h1>
-          <p className="page-lede">Here is a small, useful view of what deserves your attention today.</p>
+          <p className="eyebrow">Today</p>
+          <h1>{hello}.</h1>
+          <p className="page-lede">
+            {loading ? "Gathering your tasks and time blocks…"
+              : open.length ? `${open.length} open ${open.length === 1 ? "task" : "tasks"}${overdue ? `, ${overdue} overdue` : ""}${nextBlock ? `. Next block: ${nextBlock.title} at ${timeLabel(nextBlock.starts_at)}.` : "."}`
+                : "Nothing open. Add the next step below, or plan time in the calendar."}
+          </p>
         </div>
-        <button className="button button-primary" type="button" onClick={() => input.current?.focus()} disabled={!workspace}>＋ Add task</button>
       </div>
       {error && <div className="notice notice-error" role="alert">{error}</div>}
-      {loading ? <div className="loading-card" role="status">Loading your workspace…</div> : (
-        <>
-          <section className="metric-grid" aria-label="Today at a glance">
-            <article className="metric-card"><span className="metric-label">Open tasks</span><strong>{open.length}</strong><small>Keep the list kind and clear.</small></article>
-            <article className="metric-card metric-card-accent"><span className="metric-label">Time blocks today</span><strong>{blocks.length}</strong><small>Protected time for focused work.</small></article>
-            <article className="metric-card"><span className="metric-label">Workspace</span><strong>{workspace ? "Ready" : "Start"}</strong><small>{workspace?.name ?? "Create your first workspace."}</small></article>
-          </section>
-          <div className="content-grid">
-            <section className="panel" aria-labelledby="next-action">
-              <div className="panel-heading">
-                <div><p className="eyebrow">Next actions</p><h2 id="next-action">Move one thing forward.</h2></div>
-                <a className="text-link" href="/app/projects">See projects →</a>
-              </div>
-              <form className="inline-form task-add" onSubmit={(e) => void addTask(e)}>
-                <label className="sr-only" htmlFor="today-task">New task</label>
-                <input id="today-task" ref={input} maxLength={240} placeholder="Add a next action" value={title} onChange={(e) => setTitle(e.target.value)} disabled={!workspace} />
-                <button className="button button-secondary" disabled={busy || !title.trim()}>Add task</button>
-              </form>
-              {open.length ? (
-                <ul className="task-list">
-                  {open.slice(0, 12).map((task) => (
-                    <li key={task.id}>
-                      <button type="button" className="task-toggle" onClick={() => void complete(task)} disabled={busy} aria-label={`Mark “${task.title}” done`}><span className="task-check" aria-hidden="true" /></button>
-                      <div><b>{task.title}</b><small>{taskMeta(task, projects)}</small></div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="empty-state"><span className="empty-icon" aria-hidden="true">○</span><h3>No open tasks yet.</h3><p>Start with the smallest visible step. Type it above and press Add task.</p></div>
-              )}
-              {open.length > 12 && <p className="inline-note">{open.length - 12} more on the <a className="text-link" href="/app/projects">Projects page</a>.</p>}
-            </section>
-            <aside className="panel panel-tinted" aria-labelledby="today-schedule">
-              <p className="eyebrow">Today&rsquo;s schedule</p>
-              <h2 id="today-schedule">{blocks.length ? "Time you have protected." : "Nothing scheduled yet."}</h2>
-              {blocks.length ? (
-                <ul className="today-blocks">
-                  {blocks.map((b) => <li key={b.id}><span>{timeLabel(b.starts_at)}–{timeLabel(b.ends_at)}</span><b>{b.title}</b></li>)}
-                </ul>
-              ) : <p>Choose one action that reduces uncertainty for future you, and give it a time block.</p>}
-              <a className="text-link" href="/app/calendar">Open calendar →</a>
-            </aside>
+
+      <section className="metric-grid" aria-label="Today at a glance" aria-busy={loading}>
+        <article className="metric-card"><span className="metric-label">Open tasks</span><strong>{loading ? "–" : open.length}</strong><small>{doneToday ? `${doneToday} ticked off just now` : "Across every project"}</small></article>
+        <article className="metric-card metric-card-accent"><span className="metric-label">Due today</span><strong>{loading ? "–" : dueToday + overdue}</strong><small>{overdue ? `${overdue} already overdue` : "Including anything overdue"}</small></article>
+        <article className="metric-card"><span className="metric-label">Time blocks today</span><strong>{loading ? "–" : blocks.length}</strong><small>{nextBlock ? `Next at ${timeLabel(nextBlock.starts_at)}` : "Protected time for focused work"}</small></article>
+      </section>
+
+      <div className="content-grid">
+        <section className="panel" aria-labelledby="next-action">
+          <div className="panel-heading">
+            <div><p className="eyebrow">Next actions</p><h2 id="next-action" tabIndex={-1}>Tasks in focus</h2></div>
+            <Link className="text-link" href="/app/projects">All projects<ArrowRightIcon /></Link>
           </div>
-        </>
-      )}
-      {done && <UndoBar message={`“${done.title}” marked done.`} busy={busy} onUndo={() => void undoComplete()} onDismiss={() => setDone(null)} />}
+          <form className="quick-add" onSubmit={(e) => void addTask(e)}>
+            <label className="sr-only" htmlFor="quick-task">New task due today</label>
+            <input id="quick-task" placeholder="Add a task due today" maxLength={240} value={title} onChange={(e) => setTitle(e.target.value)} disabled={!workspace} />
+            <button className="button button-primary" type="submit" disabled={!workspace || adding || !title.trim()} aria-busy={adding}><PlusIcon />{adding ? "Adding…" : "Add task"}</button>
+          </form>
+          {loading ? (
+            <div aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className="skeleton skeleton-block" />)}</div>
+          ) : ordered.length ? (
+            <ul className="task-list">
+              {ordered.slice(0, 12).map((task) => (
+                <TaskRow key={task.id} task={task} now={now ?? new Date(0)} done={task.status === "complete"} busy={busyId === task.id} onToggle={() => void toggle(task)} />
+              ))}
+            </ul>
+          ) : (
+            <div className="empty-state">
+              <span className="empty-icon" aria-hidden="true"><CheckIcon /></span>
+              <h3>No open tasks.</h3>
+              <p>Write the smallest next step above. It lands here, due today.</p>
+            </div>
+          )}
+          {ordered.length > 12 && <p className="inline-note">{ordered.length - 12} more in <Link href="/app/projects">Projects</Link>.</p>}
+        </section>
+
+        <aside className="panel panel-tinted" aria-labelledby="schedule-title">
+          <p className="eyebrow">Schedule</p>
+          <h2 id="schedule-title">Today’s time blocks</h2>
+          {loading ? (
+            <div aria-hidden="true">{[0, 1].map((i) => <span key={i} className="skeleton skeleton-block" />)}</div>
+          ) : blocks.length ? (
+            <ul className="schedule-list">
+              {blocks.map((block) => (
+                <li key={block.id} data-category={block.category.toLowerCase()} data-past={block.ends_at < nowIso}>
+                  <time dateTime={block.starts_at}>{timeLabel(block.starts_at)}</time>
+                  <div><b>{block.title}</b><small>{block.category} · until {timeLabel(block.ends_at)}</small></div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No time blocked yet today. Protect an hour for the work that needs quiet.</p>
+          )}
+          <Link className="text-link" href="/app/calendar">Open the calendar<ArrowRightIcon /></Link>
+        </aside>
+      </div>
     </div>
   );
 }

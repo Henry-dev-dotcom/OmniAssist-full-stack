@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { CloseIcon } from "@/components/icons";
 
 /**
  * A short-lived message after a delete, with a way to take it back. It closes by itself after
@@ -26,7 +27,7 @@ export function UndoBar({ message, busy, onUndo, onDismiss, timeoutMs = 10000 }:
     <div className="undo-bar" role="status">
       <span>{message}</span>
       <button className="undo-action" type="button" onClick={onUndo} disabled={busy}>Undo</button>
-      <button className="undo-dismiss" type="button" onClick={onDismiss} aria-label="Dismiss">×</button>
+      <button className="undo-dismiss" type="button" onClick={onDismiss} aria-label="Dismiss"><CloseIcon /></button>
     </div>
   );
 }
