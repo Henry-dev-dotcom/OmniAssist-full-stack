@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { clearSession, readSession } from "@/lib/auth/session";
+import { ensureSession, signOutLocally } from "@/lib/api/client";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
   CalendarIcon, GrantsIcon, MilestonesIcon, MoreIcon, ProjectsIcon, ResearchIcon, ScholarshipsIcon, SetupIcon,
@@ -46,6 +47,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const moreButton = useRef<HTMLButtonElement>(null);
   const morePanel = useRef<HTMLDivElement>(null);
   const inMore = secondary.some((item) => item.href === pathname);
+  // The sign-in cookie outlives the session itself, so check the session before showing anything:
+  // after a long break the person goes straight to sign-in instead of seeing a workspace that fails.
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = async () => {
+      if (await ensureSession()) { if (!cancelled) setReady(true); }
+      else if (!cancelled) signOutLocally();
+    };
+    void check();
+    // A tab or installed app left open for days comes back without reloading; check again then.
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) void check(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, []);
 
   function signOut() {
     clearSession();
@@ -81,6 +104,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <item.Icon />{item.label}
     </Link>
   );
+
+  if (!ready) {
+    return (
+      <main className="not-found-page session-check" aria-busy="true">
+        <div>
+          <span className="brand-symbol" aria-hidden="true"><OmniAssistMark /></span>
+          <p role="status">Opening your workspace…</p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="product-shell">

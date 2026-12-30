@@ -198,3 +198,34 @@ test("other errors are not treated as an expired session", async () => {
   assert.equal(refreshes, 0);
   assert.equal(browser.location.assigned, null);
 });
+
+const jwt = (exp) => `h.${Buffer.from(JSON.stringify({ sub: "u", exp })).toString("base64url")}.s`;
+
+test("a session with a valid access token opens without asking the server", async () => {
+  const browser = fakeBrowser({ access_token: jwt(Math.floor(Date.now() / 1000) + 600), refresh_token: "refresh-1" });
+  let calls = 0;
+  const client = await loadApiClient(async () => { calls += 1; return expired(); }, { NODE_ENV: "development" }, { ...browser.globals, atob });
+  assert.equal(await client.ensureSession(), true);
+  assert.equal(calls, 0);
+});
+
+test("after a long break an expired session is renewed before the workspace shows", async () => {
+  const fresh = jwt(Math.floor(Date.now() / 1000) + 900);
+  const browser = fakeBrowser({ access_token: jwt(Math.floor(Date.now() / 1000) - 86_400), refresh_token: "refresh-1" });
+  const client = await loadApiClient(async () => json(200, { data: { access_token: fresh, refresh_token: "refresh-2" }, meta: {} }), { NODE_ENV: "development" }, { ...browser.globals, atob });
+  assert.equal(await client.ensureSession(), true);
+  assert.equal(browser.store.get("omniassist_access_token"), fresh);
+});
+
+test("when the refresh token has also expired the session check says sign in", async () => {
+  const browser = fakeBrowser({ access_token: jwt(Math.floor(Date.now() / 1000) - 86_400), refresh_token: "too-old" });
+  const client = await loadApiClient(async () => expired(), { NODE_ENV: "development" }, { ...browser.globals, atob });
+  assert.equal(await client.ensureSession(), false);
+});
+
+test("no stored session means sign in", async () => {
+  const browser = fakeBrowser({ access_token: "x", refresh_token: "y" });
+  browser.store.clear();
+  const client = await loadApiClient(async () => expired(), { NODE_ENV: "development" }, { ...browser.globals, atob });
+  assert.equal(await client.ensureSession(), false);
+});

@@ -174,7 +174,33 @@ function renewSession(refreshUsed: string | undefined): Promise<boolean> {
   return renewing;
 }
 
-function signOutLocally() {
+/** Seconds since 1970 when a JWT stops working, or null if it can't be read. */
+function tokenExpiry(token: string): number | null {
+  try {
+    const part = token.split(".")[1];
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+    return typeof exp === "number" ? exp : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Makes sure there is a working session before the workspace is shown: an access token that is
+ * still valid for at least a minute, or one renewed from the refresh token. False means the person
+ * has to sign in again. Only an expired token costs a request; a fresh one is checked locally.
+ */
+export async function ensureSession(): Promise<boolean> {
+  const current = storedSession();
+  const token = current?.access_token ?? window.localStorage.getItem(ACCESS_KEY);
+  if (!token) return false;
+  const expiry = tokenExpiry(token);
+  if (expiry !== null && expiry * 1000 > Date.now() + 60_000) return true;
+  return renewSession(current?.refresh_token);
+}
+
+export function signOutLocally() {
   window.localStorage.removeItem(SESSION_KEY);
   window.localStorage.removeItem(ACCESS_KEY);
   document.cookie = "omniassist_session=; path=/; max-age=0; samesite=lax";
