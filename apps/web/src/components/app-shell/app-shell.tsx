@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { clearSession, readSession } from "@/lib/auth/session";
-import { ensureSession, signOutLocally } from "@/lib/api/client";
+import { clearSession, readSession, saveDisplayName, SESSION_EVENT } from "@/lib/auth/session";
+import { apiRequest, ensureSession, signOutLocally } from "@/lib/api/client";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
   CalendarIcon, GrantsIcon, MilestonesIcon, MoreIcon, ProjectsIcon, ResearchIcon, ScholarshipsIcon, SetupIcon,
@@ -31,6 +31,11 @@ const nav = [...primary, ...secondary];
 // swaps in the stored name without a hydration mismatch.
 const noSubscribe = () => () => {};
 const storedName = () => readSession()?.display_name || "You";
+const subscribeName = (onChange: () => void) => {
+  window.addEventListener(SESSION_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => { window.removeEventListener(SESSION_EVENT, onChange); window.removeEventListener("storage", onChange); };
+};
 const serverName = () => "You";
 // The date also comes from the browser clock, for the same reason.
 const dateLabel = () => new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -39,7 +44,7 @@ const serverDate = () => "";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const name = useSyncExternalStore(noSubscribe, storedName, serverName);
+  const name = useSyncExternalStore(subscribeName, storedName, serverName);
   const today = useSyncExternalStore(noSubscribe, dateLabel, serverDate);
   const current = nav.find((item) => item.href === pathname);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -54,7 +59,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const check = async () => {
-      if (await ensureSession()) { if (!cancelled) setReady(true); }
+      if (await ensureSession()) {
+        if (cancelled) return;
+        setReady(true);
+        // Sign-in returns tokens only, so read the name from the profile.
+        apiRequest<{ display_name?: string | null }>("/me")
+          .then(({ data }) => { if (data.display_name) saveDisplayName(data.display_name); })
+          .catch(() => undefined);
+      }
       else if (!cancelled) signOutLocally();
     };
     void check();
