@@ -185,7 +185,8 @@ export default function GrantsPage() {
       return matchesQuery && (!statusFilter || item.status === statusFilter)
         && (!priorityFilter || item.priority === priorityFilter)
         && matchesAvailability(windows.get(item.id)?.state ?? "unknown", availability);
-    });
+    // Closed calls go to the end so the list starts with what can still be applied for.
+    }).sort((a, b) => Number(windows.get(a.id)?.state === "closed") - Number(windows.get(b.id)?.state === "closed"));
   }, [opportunities, query, statusFilter, priorityFilter, availability, windows]);
 
   // Starter opportunities not yet in the workspace, matched by title.

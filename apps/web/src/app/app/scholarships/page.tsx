@@ -401,7 +401,7 @@ export default function ScholarshipsPage() {
                       {scheme.coverage && <p><b>Covers</b>{scheme.coverage}</p>}
                       {scheme.strategy && <p><b>Strategy and next steps</b>{scheme.strategy}</p>}
                       <div className="grant-card-actions">
-                        <button className="button button-secondary" type="button" onClick={() => show({ kind: "scheme", editing: scheme })}>Edit</button>
+                        <button className="button button-secondary" type="button" onClick={() => show({ kind: "scheme", editing: scheme })}>Edit<span className="sr-only"> {scheme.name}</span></button>
                         <button className="button button-quiet-danger" type="button" disabled={busy} onClick={() => removeScheme(scheme)}>Delete<span className="sr-only"> {scheme.name}</span></button>
                       </div>
                     </article>
