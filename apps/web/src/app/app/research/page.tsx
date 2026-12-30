@@ -3,7 +3,7 @@ import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } fro
 import { apiRequest, apiUrl } from "@/lib/api/client";
 import { previewCsv } from "@/lib/research/csv";
 import type { Project, Workspace } from "@/lib/types/domain";
-import { clearSession } from "@/lib/auth/session";
+import { clearSession, saveDisplayName } from "@/lib/auth/session";
 import { useRouter } from "next/navigation";
 import { loadDraft, removeDraft, saveDraft } from "@/lib/drafts/storage";
 import { formatDateTime, humanize, nowForInput } from "@/lib/format";
@@ -223,7 +223,7 @@ export default function ResearchPage() {
     event.preventDefault(); if (!profile) return;
     const existing = profile.preferences?.notifications; const notifications = existing && typeof existing === "object" ? existing as Record<string, unknown> : {};
     const preferences = { ...profile.preferences, notifications: { ...notifications, quiet_hours: { start: quietStart, end: quietEnd } } };
-    await act(async () => { setProfile((await apiRequest<Profile>("/me", { method: "PATCH", body: { display_name: profile.display_name, timezone: profile.timezone, preferences } })).data); }, "Settings saved.");
+    await act(async () => { const saved = (await apiRequest<Profile>("/me", { method: "PATCH", body: { display_name: profile.display_name, timezone: profile.timezone, preferences } })).data; setProfile(saved); if (saved.display_name) saveDisplayName(saved.display_name); }, "Settings saved.");
   }
   async function deleteAccount() {
     if (!confirmDelete) return;
